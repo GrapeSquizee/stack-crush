@@ -61,11 +61,11 @@ header strong{font-style:italic;letter-spacing:-.04em}
 .mobile nav button{background:#322653}
 .mobile nav{gap:clamp(12px,4vw,26px)}
 .mobile nav div{gap:8px;grid-template-rows:1fr 1fr}
-.mobile nav .rotations{grid-template-rows:1fr}
+.mobile nav .rotations{grid-template-rows:1.3fr minmax(44px,1fr);row-gap:clamp(15px,2.5svh,23px)}
 .mobile .rotations button{background:#5838af;font-size:clamp(32px,7vw,54px)}
-.mobile nav .drop{font-size:16px}
+.mobile nav .drop{font-size:16px;background:#60ffd0;color:#092737;margin:0 4px}
 .mobile nav [data-key="ArrowDown"]{font-size:16px}
-@media(orientation:landscape){.mobile nav .rotations{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+@media(orientation:landscape){.mobile nav .rotations{grid-template-columns:1fr 1fr;row-gap:20px}}
 @media(orientation:landscape) and (max-width:690px){.mobile nav button[data-key="ArrowDown"]{font-size:12px}}
 .mobile header button{background:#2c214e}
 @media(max-width:360px){header strong{font-size:12px}}
@@ -87,10 +87,10 @@ html{-webkit-text-size-adjust:100%}
 <article><canvas width="1440" height="900"></canvas></article>
 <main><small>STACK IT. SMASH IT. OWN IT.</small><h1><span class="emblem"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 100"><path fill="#60ffd0" d="M7 55 29 33 51 55 29 77ZM33 29 55 7 66 18 55 39 61 45 55 51ZM33 81 55 59 62 66 53 73 65 86 55 96Z"/><path fill="#ab75ff" d="M72 24 90 42 70 60 63 53 72 41 66 37ZM67 73 84 56 101 73 84 90ZM87 20 94 7 105 17 98 27ZM94 47 109 40 114 53 101 57Z"/><path fill="#fff" d="M3 28 5 13 21 24ZM73 9 77 0 82 8ZM103 83 115 80 112 94Z"/></svg></span>STACK <em>CRUSH</em></h1>
 <p>3분 안에 상대를 탈락시키거나 더 높은 점수를 기록하세요.<br>3콤보부터 1줄씩 공격량 증가　·　T스핀 줄 삭제 또는 4줄 삭제 시 1줄 추가<br>AI 1대1 승리 시 10 P · 이길 때마다 AI 레벨 상승 · 5인 연습은 무보상</p>
-<div id="stats"></div><div id="choices"><button id="resume" hidden>계속하기　▶</button><button id="go">AI 1 : 1　▶</button><button id="other">5인 연습</button></div><button id="hall">★ 명예의 전당</button><aside>← → 이동　 ↓ 빠르게　 ↑ / Z 회전　 Space 즉시 낙하　 C 보관　 P 일시정지</aside><div class="tips">오른손은 회전, 왼손은 이동·낙하<br>보관은 상단 보관 칸을 터치하세요.</div></main>
+<div id="stats"></div><div id="choices"><button id="resume" hidden>계속하기　▶</button><button id="go">AI 1 : 1　▶</button><button id="other">5인 연습</button></div><button id="hall">★ 명예의 전당</button><aside>← → 이동　 ↓ 빠르게　 ↑ / Z 회전　 Space 즉시 낙하　 C 보관　 P 일시정지</aside><div class="tips">왼손은 이동·가속, 오른손은 회전·낙하<br>보관은 상단 보관 칸을 터치하세요.</div></main>
 <nav><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button>
-<button class="drop" data-key="Space">낙하</button><button data-key="ArrowDown">↓ 가속</button></div>
-<div class="rotations"><button data-key="KeyZ" aria-label="왼쪽 회전">↶</button><button data-key="ArrowUp" aria-label="오른쪽 회전">↷</button></div></nav>
+<button class="wide" data-key="ArrowDown">↓ 가속</button></div>
+<div class="rotations"><button data-key="KeyZ" aria-label="왼쪽 회전">↶</button><button data-key="ArrowUp" aria-label="오른쪽 회전">↷</button><button class="drop wide" data-key="Space">▼ 즉시 낙하</button></div></nav>
 <script>
 'use strict'
 // Standalone build embeds this same file. The server only uses the reward rules.
