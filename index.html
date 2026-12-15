@@ -87,10 +87,187 @@ html{-webkit-text-size-adjust:100%}
 <article><canvas width="1440" height="900"></canvas></article>
 <main><small>STACK IT. SMASH IT. OWN IT.</small><h1><span class="emblem"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 100"><path fill="#60ffd0" d="M7 55 29 33 51 55 29 77ZM33 29 55 7 66 18 55 39 61 45 55 51ZM33 81 55 59 62 66 53 73 65 86 55 96Z"/><path fill="#ab75ff" d="M72 24 90 42 70 60 63 53 72 41 66 37ZM67 73 84 56 101 73 84 90ZM87 20 94 7 105 17 98 27ZM94 47 109 40 114 53 101 57Z"/><path fill="#fff" d="M3 28 5 13 21 24ZM73 9 77 0 82 8ZM103 83 115 80 112 94Z"/></svg></span>STACK <em>CRUSH</em></h1>
 <p>3분 안에 상대를 탈락시키거나 더 높은 점수를 기록하세요.<br>3콤보부터 1줄씩 공격량 증가　·　T스핀 줄 삭제 또는 4줄 삭제 시 1줄 추가<br>AI 1대1 승리 시 10 P · 이길 때마다 AI 레벨 상승 · 5인 연습은 무보상</p>
-<div id="stats"></div><div id="choices"><button id="resume" hidden>계속하기　▶</button><button id="go">AI 1 : 1　▶</button><button id="other">5인 연습</button></div><aside>← → 이동　 ↓ 빠르게　 ↑ / Z 회전　 Space 즉시 낙하　 C 보관　 P 일시정지</aside><div class="tips">오른손은 회전, 왼손은 이동·낙하<br>보관은 상단 보관 칸을 터치하세요.</div></main>
+<div id="stats"></div><div id="choices"><button id="resume" hidden>계속하기　▶</button><button id="go">AI 1 : 1　▶</button><button id="other">5인 연습</button></div><button id="hall">★ 명예의 전당</button><aside>← → 이동　 ↓ 빠르게　 ↑ / Z 회전　 Space 즉시 낙하　 C 보관　 P 일시정지</aside><div class="tips">오른손은 회전, 왼손은 이동·낙하<br>보관은 상단 보관 칸을 터치하세요.</div></main>
 <nav><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button>
 <button class="drop" data-key="Space">낙하</button><button data-key="ArrowDown">↓ 가속</button></div>
 <div class="rotations"><button data-key="KeyZ" aria-label="왼쪽 회전">↶</button><button data-key="ArrowUp" aria-label="오른쪽 회전">↷</button></div></nav>
+<script>
+'use strict'
+// Standalone build embeds this same file. The server only uses the reward rules.
+const Vault=(()=>{
+ const thresholds=[1,5,10,15,20,30],counts=[1,3,5,10,15,20]
+ const colors=['#6effd1','#62cfff','#cc92ff','#ff8c62','#ffda62','#ffe698']
+ const tier=n=>thresholds.filter(t=>n>=t).length-1
+ function roll(n,ai=true){
+  if(n<1)return null
+  const cards=Array.from({length:counts[tier(n)]},()=>{
+   const r=Math.random()
+   return (r<.55?5:r<.85?10:r<.97?25:50)*(ai?1:2)
+  })
+  return {n,cards,total:cards.reduce((a,b)=>a+b,0)}
+ }
+ function badge(ctx,n,x,y,w){
+  const rank=tier(n),accent=colors[rank]||'#a5b5cc'
+  ctx.save();ctx.transform(w/230,0,0,1,x,y)
+  function path(col,...pts){
+   ctx.fillStyle=col;ctx.beginPath()
+   for(const [u,v] of pts)ctx.lineTo(u,v)
+   ctx.closePath();ctx.fill()
+  }
+  const g=ctx.createLinearGradient(-84,0,84,0)
+  g.addColorStop(0,accent+'15');g.addColorStop(.5,accent+'58');g.addColorStop(1,accent+'15')
+  path(g,[-113,-19],[113,-19],[98,19],[-98,19])
+  for(const side of [-1,1]){
+   ctx.save();ctx.scale(side,1)
+   for(let i=0;i<Math.min(rank+1,5);i++){
+    const u=102-i*7
+    path(accent,[u,-15],[u+5,-15],[u-5,0],[u+2,15],[u-3,15],[u-10,0])
+   }
+   if(rank===5)path('#fff',[106,-7],[114,0],[106,7],[101,0])
+   ctx.restore()
+  }
+  ctx.fillStyle=accent;ctx.font='900 26px Arial, sans-serif';ctx.textAlign='center';ctx.fillText(n+'연승',0,9)
+  ctx.restore()
+ }
+ let modal
+ function setup(){
+  if(modal)return modal
+  modal=document.createElement('dialog')
+  modal.id='vault';modal.setAttribute('aria-label','연승 보상과 명예의 전당')
+  document.body.append(modal)
+  const style=document.createElement('style')
+  style.textContent=`
+  #vault{box-sizing:border-box;width:min(96vw,690px);max-height:94svh;border:1px solid #9478eb88;border-radius:25px;background:radial-gradient(ellipse at top,#422580 0%,#1c1237 45%,#0c0a20 92%);color:white;text-align:center;padding:clamp(14px,3vh,30px) 14px;touch-action:pan-y;overscroll-behavior:contain;box-shadow:0 15px 80px #050317;overflow:auto}
+  #vault::backdrop{background:#060413ed;backdrop-filter:blur(10px)}
+  #vault h2{font:900 italic clamp(27px,5vh,50px)/1.2 Arial,sans-serif;margin:9px 0 0;letter-spacing:-.05em;color:#fff}
+  #vault .kicker{font:900 11px Arial;letter-spacing:4px;color:var(--glow)}
+  #vault .caption{font-size:14px;color:#d6ccec;line-height:1.6;margin:8px auto}
+  #vault button,#hall{padding:12px 27px;border-radius:9px;transform:none;font-size:16px;box-shadow:none;border:none;cursor:pointer}
+  #vault button{margin:10px auto 0;min-width:176px;background:var(--glow);color:#120c27}
+  #hall{background:#271c47;color:#ffda77;border:1px solid #bb8b4755;font-size:14px;margin:0 auto 14px}
+  #vault .stage{height:clamp(96px,22svh,195px);position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;margin:0 auto}
+  #vault .rays{position:absolute;width:95%;aspect-ratio:1;background:repeating-conic-gradient(#fff2 0deg 7deg,transparent 8deg 19deg);mask-image:radial-gradient(circle,#000,transparent 63%);animation:spinRays 16s linear infinite}
+  #vault svg{position:absolute;height:96%;width:auto;filter:drop-shadow(0 0 13px #ffbd355c)}
+  #vault .lid{transform-origin:100px 76px;transition:transform .34s cubic-bezier(.2,1.7,.5,1)}
+  #vault.open .lid{transform:translateY(-30px) rotate(-7deg)}
+  #vault.open .core{opacity:1}
+  #vault .core{opacity:0;transition:opacity .15s}
+  #vault .spark{position:absolute;left:50%;top:50%;width:6px;height:10px;background:var(--glow);opacity:0}
+  #vault.open .spark{animation:burst 1.3s ease-out var(--delay) 2}
+  #vault .cards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;max-width:min(555px,calc(var(--cols)*108px));margin:6px auto}
+  #vault .prize{display:grid;place-content:center;gap:4px;border:1px solid #514870;border-radius:9px;background:#251c40;color:#887bad;font:bold 14px Arial;min-height:clamp(52px,8svh,78px)}
+  #vault .shown{animation:rewardPop .32s ease-out;color:var(--coin);border-color:var(--coin);background:linear-gradient(150deg,#ffffff12,transparent),#130f28}
+  #vault .coin{border:2px solid currentColor;border-radius:50%;font:900 14px/21px Arial;width:25px;height:25px;margin:auto;box-shadow:0 0 10px currentColor}
+  #vault .sum{font:900 28px Arial;color:var(--glow);margin-top:12px}
+  #vault .row{display:flex;justify-content:space-between;padding:10px 14px;background:#ffffff0b;border-radius:7px;margin-top:6px;font-size:14px}
+  #vault .row b{color:var(--glow)}
+  #vault.calm *{animation:none!important;transition:none!important}
+  @keyframes spinRays{to{transform:rotate(360deg)}}
+  @keyframes burst{0%{opacity:1}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(530deg)}}
+  @keyframes rewardPop{0%{transform:scale(.6) rotateY(90deg)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @media(max-height:530px){#vault .stage{height:74px}#vault .prize{min-height:32px}#vault .coin{display:none}#vault .caption{margin:3px}#hall{margin-bottom:5px}}
+  `
+  document.head.append(style)
+  modal.addEventListener('keydown',e=>e.stopPropagation())
+  return modal
+ }
+ const chest=`<div class="stage"><div class="rays"></div>
+ <svg viewBox="0 0 200 170" aria-hidden="true">
+ <defs><linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fff9ae"/><stop offset=".42" stop-color="#ffbc47"/><stop offset="1" stop-color="#bf5511"/></linearGradient>
+ <radialGradient id="shine"><stop stop-color="#fff"/><stop offset=".38" stop-color="#ffe578"/><stop offset="1" stop-color="#ffa800" stop-opacity="0"/></radialGradient></defs>
+ <ellipse cx="100" cy="152" rx="80" ry="9" fill="#06051d" opacity=".75"/>
+ <path d="M29 89H171L164 141L151 151H49L36 141Z" fill="#6324af" stroke="#29113f" stroke-width="6"/>
+ <path d="M40 103L64 133H136L160 103V139H40Z" fill="#34106c"/>
+ <path d="M29 91H171V105H29ZM43 103H56V143H43ZM144 103H157V143H144ZM37 137H163V148H37Z" fill="url(#brass)"/>
+ <g class="lid"><path d="M27 96V75Q27 54 50 54H150Q173 54 173 75V96Z" fill="#9c51ff" stroke="#29113f" stroke-width="6"/>
+ <path d="M30 80L48 62H155L169 80Z" fill="#6a26db"/>
+ <path d="M27 84H173V96H27ZM40 85L45 55H59L54 85ZM146 85L141 55H155L160 85Z" fill="url(#brass)"/>
+ <path d="M48 56H152" stroke="#ffef92" stroke-width="5"/></g>
+ <g class="core"><ellipse cx="100" cy="79" rx="95" ry="56" fill="url(#shine)"/><path d="M100 12L109 54L146 61L109 69L100 100L91 69L54 61L91 54Z" fill="white"/></g>
+ <path d="M100 83L123 106L100 132L77 106Z" fill="url(#brass)" stroke="#481351" stroke-width="3"/>
+ <path d="M100 93L112 106L100 121L88 106Z" fill="#58ffd9" stroke="#126362" stroke-width="3"/>
+ </svg></div>`
+ function music(count){
+  if(!musicOn||mute||!audio)return
+  audio.resume()
+  const fanfare=[196,247,294,392,494,587,784,988]
+  fanfare.forEach((f,i)=>{
+   tone(f,.22,i*.074,'triangle',.095)
+   tone(156,.1,i*.074,'sine',.07,45)
+  })
+  for(let i=0;i<8+count;i++){
+   const t=.6+i*.115
+   tone([196,294,392,494,587,494,392,294][i%8],.2,t,'triangle',.045)
+   if(i%2===0)tone(145,.16,t,'sine',.085,48)
+  }
+  const at=.65+(8+count)*.115
+  ;[196,294,392,494,587,784].forEach((f,i)=>tone(f,.95,at+i*.035,'triangle',.06))
+ }
+ function show(reward){
+  const {n,cards,total}=reward,d=setup()
+  d.className=reduce?'calm':''
+  d.style.setProperty('--glow',colors[tier(n)])
+  d.style.setProperty('--cols',Math.min(5,cards.length))
+  d.innerHTML='<div class="kicker">STREAK VAULT</div><h2>'+n+'연승 달성</h2><div class="caption">'+(n>=30?'★ 명예의 전당 입성 · ':'')+'연승 보상 '+cards.length+'개</div>'+chest+'<div class="cards"></div><div class="sum" aria-live="polite">+0 P</div><button>상자 열기</button>'
+  const button=d.querySelector('button'),grid=d.querySelector('.cards')
+  const tiles=cards.map(()=>{
+   const node=document.createElement('div');node.className='prize';node.textContent='?';grid.append(node);return node
+  })
+  if(!reduce)for(let i=0;i<54;i++){
+   const el=document.createElement('i'),a=i*2.4
+   el.className='spark'
+   el.style.cssText='--dx:'+Math.cos(a)*(90+i*5)+'px;--dy:'+Math.sin(a)*155+'px;--delay:'+i*.012+'s;background:'+['#fff','#ffd656','var(--glow)'][i%3]
+   d.querySelector('.stage').append(el)
+  }
+  let pos=0,sum=0,timer,opening=false
+  function reveal(){
+   const v=cards[pos],tile=tiles[pos++]
+   tile.style.setProperty('--coin',v>=25?'#ffda66':v>=10?'#c9a1ff':'#69ffda')
+   tile.innerHTML='<span class="coin">P</span>+'+v
+   tile.classList.add('shown')
+   sum+=v;d.querySelector('.sum').textContent='+'+sum+' P'
+  }
+  function advance(){
+   reveal()
+   tone(523*2**((pos%10)/12),.26,0,'sine',.085)
+   if(pos===cards.length)finish()
+   else timer=setTimeout(advance,Math.max(115,360-cards.length*15))
+  }
+  function finish(){
+   clearTimeout(timer)
+   while(pos<cards.length)reveal()
+   d.querySelector('.sum').textContent='+'+total+' P'
+   button.textContent='확인'
+   button.onclick=()=>d.close()
+  }
+  button.onclick=()=>{
+   if(opening)return finish()
+   opening=true;d.classList.add('open');music(cards.length)
+   tone(200,.48,0,'triangle',.14,38)
+   button.textContent='한 번에 보기'
+   if(reduce)finish()
+   else timer=setTimeout(advance,610)
+  }
+  d.onclose=()=>{clearTimeout(timer);d.innerHTML=''}
+  d.showModal()
+ }
+ function hall(records){
+  const d=setup();d.className='calm';d.style.setProperty('--glow','#ffda62')
+  d.innerHTML='<div class="kicker">HALL OF FAME</div><h2>명예의 전당</h2><div class="caption">이 브라우저의 AI 30연승 이상 기록</div>'
+  if(!records.length)d.insertAdjacentHTML('beforeend','<div class="sum">첫 기록에 도전하세요!</div>')
+  records.forEach((r,i)=>{
+   const line=document.createElement('div');line.className='row'
+   line.textContent='#'+(i+1)+'　'+new Date(r.date).toLocaleDateString('ko-KR')+'　'+r.n+'연승'
+   d.append(line)
+  })
+  d.insertAdjacentHTML('beforeend','<div class="caption">1~4승 1개 · 5~9승 3개 · 10~14승 5개<br>15~19승 10개 · 20~29승 15개 · 30승 이상 20개</div><button>닫기</button>')
+  d.querySelector('button').onclick=()=>d.close();d.showModal()
+ }
+ return {roll,badge,show,hall}
+})()
+if(typeof module!=='undefined')module.exports=Vault
+
+</script>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),c=$('canvas').getContext('2d'),menu=$('main')
@@ -117,11 +294,23 @@ function cells(id,r=0){
 const masks=shapes.map((_,id)=>[0,1,2,3].map(r=>cells(id,r)))
 function fits(g,m,x,y){return m.every(([i,j])=>x+i>=0&&x+i<W&&y+j<H&&(y+j<0||!g[y+j][x+i]))}
 function drop(g,m,x,y){while(fits(g,m,x,y+1))y++;return y}
+let hallRecords=[],runDate=0
 let duel=true,sequence=[],level,streak=0,points=0,wins=0,storageOK=true
 try{
  const r=JSON.parse(localStorage.riotDuel||'{}')
+ hallRecords=Array.isArray(r.hallRecords)?r.hallRecords.slice(0,10):[]
+ runDate=r.runDate||0
  ;[streak,points,wins]=[r.streak,r.points,r.wins].map(n=>Number.isSafeInteger(n)&&n>=0?n:0)
 }catch{storageOK=false}
+$('#hall').onclick=()=>Vault.hall(hallRecords)
+function rememberRun(){
+ if(streak<30)return
+ runDate=runDate||Date.now()
+ hallRecords=hallRecords.filter(r=>r.date!==runDate)
+ hallRecords.push({date:runDate,n:streak})
+ hallRecords.sort((a,b)=>b.n-a.n||b.date-a.date)
+ hallRecords=hallRecords.slice(0,10)
+}
 function difficulty(streak=0){
  const early=[[2.35,4.5],[1.48,1.9],[1.14,.85]]
  const factor=1+Math.max(0,streak-3)*.22
@@ -233,12 +422,19 @@ function end(s){
  $('#go').hidden=s==='pause'
  $('#go').textContent='다음 게임　▶'
  $('#other').hidden=s==='pause';$('#other').textContent=duel?'5인 연습':'AI 1 : 1'
+ let reward
  if(duel&&s!=='pause'&&s!=='draw'){
-  if(s==='win'){streak++;wins++;points+=10;$('p').innerHTML+='<br>승리 보상 +10 P'}
-  else streak=0
-  try{localStorage.riotDuel=JSON.stringify({streak,points,wins})}catch{storageOK=false}
+  rememberRun()
+  if(s==='win'){streak++;wins++;points+=10;rememberRun();if(streak===30)$('p').innerHTML+='<br>★ 명예의 전당 입성';$('p').innerHTML+='<br>승리 보상 +10 P'}
+  else{
+   reward=Vault.roll(streak)
+   if(reward){points+=reward.total;$('p').innerHTML+='<br>'+streak+'연승 보상 +'+reward.total+' P'}
+   streak=0;runDate=0
+  }
+  try{localStorage.riotDuel=JSON.stringify({streak,points,wins,hallRecords,runDate})}catch{storageOK=false}
  }
  stats()
+ if(reward)Vault.show(reward)
  if(s!=='pause'){
   best=Math.max(best,p.score);try{localStorage.riotBest=best}catch{}
   chord(s==='win'?[440,554,659,880,1320]:[392,294,220,147])
@@ -251,7 +447,7 @@ function resume(){
  play()
 }
 function start(){
- if(mode==='play'||mode==='pause')return
+ if(mode==='play'||mode==='pause'||document.querySelector('#vault[open]'))return
  init()
  play()
 }
@@ -366,6 +562,7 @@ function action(k){
  if(/^Digit[0-4]$/.test(k)){let i=+k.slice(-1);focus=players[i]?.alive?i:0}
 }
 onkeydown=e=>{
+ if(document.querySelector("#vault[open]"))return
  if(e.repeat){e.preventDefault();return}
  let k=e.code
  if(k==='KeyB'){toggleMusic();return}
@@ -479,7 +676,7 @@ function board(p){
 }
 function sidebar(p){
  text('STACK',36,66,49,'#b392ff');text('CRUSH',36,113,49,mint)
- if(duel)text('현재 '+streak+'연승',40,151,26,gold)
+ if(duel)Vault.badge(c,streak,157,148,231)
  else text('01    /    SURVIVAL',40,146,16,muted)
  box(36,177,243,150,'#211936')
  text('SCORE',54,209,16,muted)
@@ -654,7 +851,7 @@ function mobileHud(p){
  box(444,107,108,100,'#231b3b')
  text(p.used?'보관 중':'보관',498,135,24,p.used?muted:mint,'center');text('NEXT',622,136,22,white,'center')
  preview(p.hold,498,169,22);preview(p.q[0],622,169,22)
- if(duel)text('현재 '+streak+'연승',560,237,31,gold,'center')
+ if(duel)Vault.badge(c,streak,560,233,229)
  else text(focus?'▶ '+names[focus]:'RANDOM',560,233,23,gold,'center')
  text('↑ '+p.sent+'    '+p.lines+' LINES',560,791,23,mint,'center')
  if(p.ttl>0)text(p.tag,220,105,39,gold,'center')
