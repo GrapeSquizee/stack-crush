@@ -100,11 +100,13 @@ const Vault=(()=>{
  const tier=n=>thresholds.filter(t=>n>=t).length-1
  function roll(n,ai=true){
   if(n<1)return null
-  const cards=Array.from({length:counts[tier(n)]},()=>{
+  const scale=ai?1:2
+  const cards=Array.from({length:counts[tier(n)]},(_,i)=>{
+   if(i===0)return 10*scale
    const r=Math.random()
-   return (r<.55?5:r<.85?10:r<.97?25:50)*(ai?1:2)
+   return (r<.55?5:r<.85?10:r<.97?25:50)*scale
   })
-  return {n,cards,total:cards.reduce((a,b)=>a+b,0)}
+  return {n,scale,cards,total:cards.reduce((a,b)=>a+b,0)}
  }
  function badge(ctx,n,x,y,w){
   const rank=tier(n),accent=colors[rank]||'#a5b5cc'
@@ -145,7 +147,7 @@ const Vault=(()=>{
   #vault button,#hall{padding:12px 27px;border-radius:9px;transform:none;font-size:16px;box-shadow:none;border:none;cursor:pointer}
   #vault button{margin:10px auto 0;min-width:176px;background:var(--glow);color:#120c27}
   #hall{background:#271c47;color:#ffda77;border:1px solid #bb8b4755;font-size:14px;margin:0 auto 14px}
-  #vault .stage{height:clamp(96px,22svh,195px);position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;margin:0 auto}
+  #vault .stage{height:clamp(86px,18svh,172px);position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;margin:0 auto}
   #vault .rays{position:absolute;width:95%;aspect-ratio:1;background:repeating-conic-gradient(#fff2 0deg 7deg,transparent 8deg 19deg);mask-image:radial-gradient(circle,#000,transparent 63%);animation:spinRays 16s linear infinite}
   #vault svg{position:absolute;height:96%;width:auto;filter:drop-shadow(0 0 13px #ffbd355c)}
   #vault .lid{transform-origin:100px 76px;transition:transform .34s cubic-bezier(.2,1.7,.5,1)}
@@ -154,8 +156,16 @@ const Vault=(()=>{
   #vault .core{opacity:0;transition:opacity .15s}
   #vault .spark{position:absolute;left:50%;top:50%;width:6px;height:10px;background:var(--glow);opacity:0}
   #vault.open .spark{animation:burst 1.3s ease-out var(--delay) 2}
+  #vault .odds{display:flex;gap:5px;justify-content:center;margin:7px auto}
+  #vault .odds div{display:grid;flex:1;max-width:100px;padding:6px 0;border-radius:8px;background:#ffffff0c;color:#bbb2da;font-size:11px;border:1px solid transparent}
+  #vault .odds b{font:bold 16px Arial;color:var(--coin);margin-bottom:3px}
+  #vault .odds .current{background:#ffffff15;border-color:var(--coin)}
+  #vault .odds div:last-child b{color:#ffda62}
+  #vault .odds div:last-child b:before{content:"★ ";font-size:10px}
+  #vault .jackpot{box-shadow:0 0 16px #ffda6266}
+  #vault .preview{font-size:13px;color:#eee6ff}
   #vault .cards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;max-width:min(555px,calc(var(--cols)*108px));margin:6px auto}
-  #vault .prize{display:grid;place-content:center;gap:4px;border:1px solid #514870;border-radius:9px;background:#251c40;color:#887bad;font:bold 14px Arial;min-height:clamp(52px,8svh,78px)}
+  #vault .prize{display:grid;place-content:center;gap:4px;border:1px solid #514870;border-radius:9px;background:#251c40;color:#887bad;font:bold 14px Arial;min-height:clamp(49px,7svh,70px)}
   #vault .shown{animation:rewardPop .32s ease-out;color:var(--coin);border-color:var(--coin);background:linear-gradient(150deg,#ffffff12,transparent),#130f28}
   #vault .coin{border:2px solid currentColor;border-radius:50%;font:900 14px/21px Arial;width:25px;height:25px;margin:auto;box-shadow:0 0 10px currentColor}
   #vault .sum{font:900 28px Arial;color:var(--glow);margin-top:12px}
@@ -204,12 +214,26 @@ const Vault=(()=>{
   ;[196,294,392,494,587,784].forEach((f,i)=>tone(f,.95,at+i*.035,'triangle',.06))
  }
  function show(reward){
-  const {n,cards,total}=reward,d=setup()
+  const {n,scale=1,cards,total}=reward,d=setup()
   d.className=reduce?'calm':''
   d.style.setProperty('--glow',colors[tier(n)])
   d.style.setProperty('--cols',Math.min(5,cards.length))
-  d.innerHTML='<div class="kicker">STREAK VAULT</div><h2>'+n+'연승 달성</h2><div class="caption">'+(n>=30?'★ 명예의 전당 입성 · ':'')+'연승 보상 '+cards.length+'개</div>'+chest+'<div class="cards"></div><div class="sum" aria-live="polite">+0 P</div><button>상자 열기</button>'
+  d.innerHTML='<div class="kicker">STREAK VAULT</div><h2>'+n+'연승 달성</h2><div class="caption">'+(n>=30?'★ 명예의 전당 입성 · ':'')+'연승 보상 '+cards.length+'개</div>'+chest+'<div class="preview"></div><div class="odds"></div><div class="cards"></div><div class="sum" aria-live="polite">+0 P</div><button>상자 열기</button>'
   const button=d.querySelector('button'),grid=d.querySelector('.cards')
+  const preview=d.querySelector('.preview'),odds=d.querySelector('.odds')
+  const palette=['#69ffda','#c9a1ff','#ff9a5c','#ffda62']
+  const values=[5,10,25,50].map(v=>v*scale)
+  function oddsLabel(){
+   preview.textContent='첫 카드 '+values[1]+' P 확정 · '+(cards.length===1?'5연승부터 추가 추첨':'두 번째부터 무작위')
+  }
+  oddsLabel()
+  values.forEach((v,i)=>{
+   const item=document.createElement('div')
+   item.style.setProperty('--coin',palette[i])
+   item.innerHTML='<b>'+v+' P</b>'+['55%','30%','12%','3%'][i]
+   item.classList.toggle('current',i===1)
+   odds.append(item)
+  })
   const tiles=cards.map(()=>{
    const node=document.createElement('div');node.className='prize';node.textContent='?';grid.append(node);return node
   })
@@ -222,7 +246,11 @@ const Vault=(()=>{
   let pos=0,sum=0,timer,opening=false
   function reveal(){
    const v=cards[pos],tile=tiles[pos++]
-   tile.style.setProperty('--coin',v>=25?'#ffda66':v>=10?'#c9a1ff':'#69ffda')
+   const index=values.indexOf(v)
+   tile.style.setProperty('--coin',palette[index])
+   if(index===3)tile.classList.add('jackpot')
+   Array.from(odds.children).forEach((node,i)=>node.classList.toggle('current',i===index))
+   preview.textContent=pos===1?'첫 카드 확정! +'+v+' P':(index===3?'★ 최고 보상! ':pos+'번째 카드 · ')+'+'+v+' P'
    tile.innerHTML='<span class="coin">P</span>+'+v
    tile.classList.add('shown')
    sum+=v;d.querySelector('.sum').textContent='+'+sum+' P'
@@ -230,13 +258,16 @@ const Vault=(()=>{
   function advance(){
    reveal()
    tone(523*2**((pos%10)/12),.26,0,'sine',.085)
+   const top=cards[pos-1]===values[3]
+   if(top)chord([659,988,1318,1568])
    if(pos===cards.length)finish()
-   else timer=setTimeout(advance,Math.max(115,360-cards.length*15))
+   else timer=setTimeout(advance,pos===1?820:top?600:Math.max(135,360-cards.length*15))
   }
   function finish(){
    clearTimeout(timer)
    while(pos<cards.length)reveal()
    d.querySelector('.sum').textContent='+'+total+' P'
+   if(cards.length>1)preview.textContent='최고 획득 '+Math.max(...cards)+' P · '+cards.length+'개 지급 완료'
    button.textContent='확인'
    button.onclick=()=>d.close()
   }
