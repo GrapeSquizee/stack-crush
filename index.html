@@ -65,7 +65,9 @@ header strong{font-style:italic;letter-spacing:-.04em}
 .mobile nav .hold{background:#30244d;color:#e5d7ff;border:2px solid #9b78ee;font-size:17px}
 .mobile nav .hold:disabled{color:#938aa8;border-color:#493e65;background:#211c32}
 @media(orientation:portrait){.mobile nav div:first-child{margin-top:calc(44px + clamp(15px,2svh,19px));grid-template-rows:1.25fr 1fr;row-gap:clamp(15px,2svh,19px)}}
-.mobile .rotations button:not(.wide){background:#5838af;font-size:clamp(32px,7vw,54px)}
+.mobile .rotations button:not(.wide){background:#5838af;display:grid;place-items:center;appearance:none;-webkit-appearance:none}
+.mobile .rotations svg{display:block;width:clamp(29px,7vw,40px);height:auto;pointer-events:none}
+.mobile .rotations [data-key="KeyZ"] svg{transform:scaleX(-1)}
 .mobile nav .drop{font-size:16px;background:#60ffd0;color:#092737;margin:0 4px}
 .mobile nav [data-key="ArrowDown"]{font-size:16px}
 @media(orientation:landscape){.mobile nav .rotations{grid-template-columns:1fr 1fr;row-gap:15px;height:clamp(162px,64svh,250px)}}
@@ -93,7 +95,7 @@ html{-webkit-text-size-adjust:100%}
 <div id="stats"></div><div id="choices"><button id="resume" hidden>계속하기　▶</button><button id="go">AI 1 : 1　▶</button><button id="other">5인 연습</button></div><button id="hall">★ 명예의 전당</button><aside>← → 이동　 ↓ 빠르게　 ↑ / Z 회전　 Space 즉시 낙하　 C 보관　 P 일시정지</aside><div class="tips">왼손은 이동·가속, 오른손은 회전·낙하<br>회전 위의 보관 버튼 또는 상단 보관 칸을 터치하세요.</div></main>
 <nav><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button>
 <button class="wide" data-key="ArrowDown">↓ 가속</button></div>
-<div class="rotations"><button class="wide hold" data-key="KeyC">보관</button><button data-key="KeyZ" aria-label="왼쪽 회전">↶</button><button data-key="ArrowUp" aria-label="오른쪽 회전">↷</button><button class="drop wide" data-key="Space">▼ 즉시 낙하</button></div></nav>
+<div class="rotations"><button class="wide hold" data-key="KeyC">보관</button><button data-key="KeyZ" aria-label="왼쪽 회전"><svg aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M3 22a12 12 0 0 1 24 0m-7-4 7 4 2-8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-key="ArrowUp" aria-label="오른쪽 회전"><svg aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path d="M3 22a12 12 0 0 1 24 0m-7-4 7 4 2-8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="drop wide" data-key="Space">▼ 즉시 낙하</button></div></nav>
 <script>
 'use strict'
 // Standalone build embeds this same file. The server only uses the reward rules.
