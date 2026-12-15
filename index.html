@@ -127,10 +127,10 @@ html{-webkit-text-size-adjust:100%}
 main button:active{translate:0 3px;filter:brightness(1.13)}
 @media(prefers-reduced-motion:reduce){.mobile nav button[data-key]::before,.mobile nav button[data-key] .face{transition:none}}
 </style>
-<header><strong>STACK CRUSH</strong><span id="timer">3:00</span><button data-key="KeyB" aria-label="배경음악">음악</button><button data-key="KeyM">전체음</button><button data-key="KeyV">흔들림</button><button data-key="KeyP" aria-label="일시정지">Ⅱ</button></header>
+<header><strong>STACK CRUSH</strong><span id="timer">2:00</span><button data-key="KeyB" aria-label="배경음악">음악</button><button data-key="KeyM">전체음</button><button data-key="KeyV">흔들림</button><button data-key="KeyP" aria-label="일시정지">Ⅱ</button></header>
 <article><canvas width="1440" height="900"></canvas></article>
 <main><small>STACK IT. SMASH IT. OWN IT.</small><h1><span class="emblem"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 100"><path fill="#60ffd0" d="M7 55 29 33 51 55 29 77ZM33 29 55 7 66 18 55 39 61 45 55 51ZM33 81 55 59 62 66 53 73 65 86 55 96Z"/><path fill="#ab75ff" d="M72 24 90 42 70 60 63 53 72 41 66 37ZM67 73 84 56 101 73 84 90ZM87 20 94 7 105 17 98 27ZM94 47 109 40 114 53 101 57Z"/><path fill="#fff" d="M3 28 5 13 21 24ZM73 9 77 0 82 8ZM103 83 115 80 112 94Z"/></svg></span>STACK <em>CRUSH</em></h1>
-<p>3분 안에 상대를 탈락시키거나 더 높은 점수를 기록하세요.<br>3콤보부터 1줄씩 공격량 증가　·　T스핀 줄 삭제 또는 4줄 삭제 시 1줄 추가<br>AI 1대1 승리 시 10 P · 이길 때마다 AI 레벨 상승 · 5인 연습은 무보상</p>
+<p>2분 안에 상대를 탈락시키거나 더 높은 점수를 기록하세요.<br>3콤보부터 1줄씩 공격량 증가　·　T스핀 줄 삭제 또는 4줄 삭제 시 1줄 추가<br>AI 1대1 승리 시 10 P · 이길 때마다 AI 레벨 상승 · 5인 연습은 무보상</p>
 <div id="stats"></div><div id="choices"><button id="resume" hidden>계속하기　▶</button><button id="go">AI 1 : 1　▶</button><button id="other">5인 연습</button></div><button id="hall">★ 명예의 전당</button><aside>← → 이동　 ↓ 빠르게　 ↑ / Z 회전　 Space 즉시 낙하　 C 보관　 P 일시정지</aside><div class="tips">왼손은 이동·가속, 오른손은 회전·낙하<br>회전 위의 보관 버튼 또는 상단 보관 칸을 터치하세요.</div></main>
 <nav><div><button data-key="ArrowLeft" aria-label="왼쪽 이동"><span class="face"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5L4 12L11 19"/></svg></span></button><button data-key="ArrowRight" aria-label="오른쪽 이동"><span class="face"><svg class="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12H20M13 5L20 12L13 19"/></svg></span></button>
 <button class="wide" data-key="ArrowDown"><span class="face"><svg class="mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6L12 13L19 6M5 13L12 20L19 13"/></svg>가속</span></button></div>
@@ -346,6 +346,7 @@ if(typeof module!=='undefined')module.exports=Vault
 <script>
 'use strict'
 const $=s=>document.querySelector(s),c=$('canvas').getContext('2d'),menu=$('main')
+const ROUND_SECONDS=120
 const W=12,H=22,mint='#60ffd0',coral='#ff5272',muted='#9caeca',white='#f0f6ff',gold='#ffd463'
 const colors=['','#ff9951','#f375dc','#65e1ff','#b69aff','#87ec83','#ff627a','#ffd463','#53f1ca','#7296ff','#596982']
 const shapes=[[],['010','111','000'],['0000','1111','0000','0000'],['11','11'],['100','111','000'],['001','111','000'],['110','011','000'],['011','110','000'],['10','11'],['101','111','000']]
@@ -480,7 +481,7 @@ function outcome(){
  const p=players[0]
  if(!p.alive)return 'lost'
  if(!players.slice(1).some(b=>b.alive))return 'win'
- if(clock<180)return null
+ if(clock<ROUND_SECONDS)return null
  if(duel&&players[1].score===p.score)return 'draw'
  return players.some(b=>b.alive&&b.score>p.score)?'time':'win'
 }
@@ -492,7 +493,7 @@ function end(s){
  const p=players[0]
  $('h1').textContent=s==='pause'?'PAUSED':s==='win'?'VICTORY':s==='draw'?'DRAW':s==='time'?'TIME UP':'KNOCKOUT'
  $('p').innerHTML='점수 '+p.score.toLocaleString()+'　·　최고 '+p.peak+'콤보　·　공격 '+p.sent+'줄<br>삭제 '+p.lines+'줄　 /　 생존 '+Math.floor(clock)+'초'
- if(clock>=180)$('p').innerHTML+='<br>'+players.filter(b=>b.alive).sort((a,b)=>b.score-a.score).map(b=>b.name+' '+b.score).join('　')
+ if(clock>=ROUND_SECONDS)$('p').innerHTML+='<br>'+players.filter(b=>b.alive).sort((a,b)=>b.score-a.score).map(b=>b.name+' '+b.score).join('　')
  $('#resume').hidden=s!=='pause'
  $('#go').hidden=s==='pause'
  $('#go').textContent='다음 게임　▶'
@@ -667,7 +668,7 @@ function update(dt){
  if(!p.alive)return end('lost')
  for(let k of ['ArrowLeft','ArrowRight'])if(k in heldKeys&&(heldKeys[k]-=dt)<=0){action(k);heldKeys[k]=.046}
  p.fall+=dt
- if(p.fall>=(heldKeys.ArrowDown ? .032:Math.max(.14,.79-clock*.0025))){
+ if(p.fall>=(heldKeys.ArrowDown ? .032:Math.max(.14,.79-clock/ROUND_SECONDS*.45))){
   if(move(p,0,1)&&heldKeys.ArrowDown)p.score++
   p.fall=0
  }
@@ -678,7 +679,7 @@ function update(dt){
   b.flash-=dt;b.pulse-=dt;b.ttl-=dt
   if(!b.i||!b.alive)continue
   b.timer-=dt
-  if(b.timer<=0){cpu(b);b.timer+=duel?level.delay:Math.max(.66,1.58+b.i*.077-clock*.005)+Math.random()*.32}
+  if(b.timer<=0){cpu(b);b.timer+=duel?level.delay:Math.max(.66,1.58+b.i*.077-clock/ROUND_SECONDS*.9)+Math.random()*.32}
  }
  shots=shots.filter(s=>{
   s.t+=dt
@@ -771,7 +772,7 @@ function sidebar(p){
  text('YOU',321,65,24,mint)
  text('남은 상대   '+players.slice(1).filter(b=>b.alive).length+(duel?' / 1':' / 4'),729,65,19,white,'right')
  text(duel?'AI '+level.name+'   ·   '+level.delay.toFixed(2)+'초/블록':'1 : 4    /    LIVE ARENA',806,58,26)
- let left=Math.max(0,Math.ceil(180-clock))
+ let left=Math.max(0,Math.ceil(ROUND_SECONDS-clock))
  text(String(Math.floor(left/60)).padStart(2,'0')+' : '+String(left%60).padStart(2,'0'),1398,58,24,left<=30?coral:mint,'right')
  text(duel?streak+'연승    /    승리 +10 P':'1~4  표적 지정     0  무작위 공격',809,887,17,muted)
  text(duel?points+' P':focus?'TARGET   '+names[focus]:'RANDOM',1398,887,17,gold,'right')
@@ -920,7 +921,7 @@ function mobileHud(p){
   holdButton.disabled=p.used
   holdButton.querySelector('.hold-label').textContent=p.used?'보관 완료':'보관'
  }
- const left=Math.max(0,Math.ceil(180-clock)),t=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+ const left=Math.max(0,Math.ceil(ROUND_SECONDS-clock)),t=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
  if($('#timer').textContent!==t)$('#timer').textContent=t
  $('[data-key="KeyB"]').style.color=musicOn&&!mute?mint:muted
  $('[data-key="KeyM"]').style.color=mute?muted:mint
